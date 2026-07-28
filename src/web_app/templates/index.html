@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Сервис скачивания и анализа файлов</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet"
+          integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous">
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"
+            integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI"
+            crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/htmx.org@2.0.10/dist/htmx.min.js"
+            integrity="sha384-H5SrcfygHmAuTDZphMHqBJLc3FhssKjG7w/CeCpFReSfwBWDTKpkzPP8c+cLsK+V"
+            crossorigin="anonymous"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+</head>
+<body class="bg-light">
+<div class="container my-5" style="max-width: 900px;">
+    <h1 class="mb-4 text-center">Анализатор каталога файлов</h1>
+    <div class="card mb-4 shadow-sm">
+        <div class="card-header bg-primary text-white">
+            <h5 class="card-title mb-0">Загрузка каталога</h5>
+        </div>
+        <div class="card-body text-center"
+             id="download-zone"
+             hx-get="/downloads/status"
+             hx-trigger="load"
+             hx-swap="innerHTML">
+            <div class="text-muted">Проверка статуса загрузки...</div>
+        </div>
+    </div>
+
+    <div class="card mb-4 shadow-sm" x-data="{
+        files: [],
+        selectedFiles: [],
+        selectionType: 'selected',
+
+        initFiles() {
+            this.files = Array.from(document.querySelectorAll('.file-checkbox')).map(cb => cb.value);
+        },
+        toggleMaster(checked) {
+            if (checked) {
+                this.selectedFiles = [...new Set([...this.selectedFiles, ...this.files])];
+            } else {
+                this.selectedFiles = this.selectedFiles.filter(id => !this.files.includes(id));
+            }
+            this.selectionType = 'selected';
+        },
+        selectAllOnPage() {
+            this.selectedFiles = [...new Set([...this.selectedFiles, ...this.files])];
+            this.selectionType = 'selected';
+        },
+        selectAllInDb() {
+            this.selectedFiles = [];
+            this.selectionType = 'all';
+        },
+        clearAllSelections() {
+            this.selectedFiles = [];
+            this.selectionType = 'selected';
+        },
+        isSubmitDisabled() {
+            if (this.selectionType === 'all') return false;
+            return this.selectedFiles.length === 0;
+        },
+        isMasterChecked() {
+            if (this.selectionType === 'all') return true;
+            if (this.files.length === 0) return false;
+            return this.files.every(id => this.selectedFiles.includes(id));
+        }
+    }"
+         x-init="initFiles()"
+         @htmx:after-swap.window="if ($event.detail.target.id === 'files-table-box') initFiles()">
+
+        <div class="card-header bg-secondary text-white d-flex justify-content-between align-items-center">
+            <h5 class="card-title mb-0">Скачанные файлы</h5>
+            <button class="btn btn-sm btn-light"
+                    hx-get="/files?page=1&per_page=10"
+                    hx-target="#files-table-box"
+                    @click="clearAllSelections()">
+                Обновить список
+            </button>
+        </div>
+        <div class="card-body">
+            <form id="calculation-form">
+
+                <input type="hidden" name="selection_type" :value="selectionType">
+                <template x-if="selectionType !== 'all'">
+                    <div>
+                        <template x-for="id in selectedFiles" :key="id">
+                            <input type="hidden" name="file_ids" :value="id">
+                        </template>
+                    </div>
+                </template>
+
+                <div id="files-table-box"
+                     hx-get="/files?page=1&per_page=10"
+                     hx-trigger="load"
+                     hx-swap="innerHTML">
+                    <div class="text-center text-muted py-3">Загрузка списка файлов...</div>
+                </div>
+
+                <div class="mt-3 text-end">
+                    <button type="button"
+                            class="btn btn-warning btn-lg"
+                            id="submit-calc-btn"
+                            hx-get="/stats?page=1&per_page=10"
+                            hx-include="#calculation-form"
+                            hx-target="#results-box"
+                            hx-indicator="#calc-spinner"
+                            :disabled="isSubmitDisabled()">
+                        <span id="calc-spinner" class="spinner-border spinner-border-sm htmx-indicator"
+                              role="status"></span>
+                        Произвести расчёты
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="card shadow-sm">
+        <div class="card-header bg-dark text-white">
+            <h5 class="card-title mb-0">Результаты анализа</h5>
+        </div>
+        <div class="card-body" id="results-box">
+            <div class="text-center text-muted py-4">
+                Выберите файлы выше и нажмите кнопку «Произвести расчёты»
+            </div>
+        </div>
+    </div>
+
+</div>
+</body>
+</html>

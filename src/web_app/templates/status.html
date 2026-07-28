@@ -1,0 +1,53 @@
+{% if not current_download %}
+<button class="btn btn-success btn-lg"
+        hx-post="/downloads/start"
+        hx-target="#download-zone"
+        hx-swap="innerHTML">
+    Скачать данные
+</button>
+
+{% elif current_download.status == 'running' %}
+<button class="btn btn-success btn-lg mb-3" disabled>
+    <span class="spinner-border spinner-border-sm" role="status"></span>
+    Скачивание запущено...
+</button>
+
+<div hx-get="/downloads/status"
+     hx-trigger="every 2s"
+     hx-target="#download-zone"
+     hx-swap="innerHTML"
+     class="text-start mt-2">
+
+    <p class="mb-1 text-muted">Время старта: <strong>{{ current_download.started_at }}</strong></p>
+    <p class="mb-2">Получено {{current_download.discovered_files_count}} названий файлов, скачано {{
+        current_download.downloaded_files_count }} из {{ current_download.discovered_files_count }}</p>
+</div>
+
+{% elif current_download.status == 'completed' %}
+<div class="alert alert-success text-start mb-3 small">
+    Загрузка успешно завершена.
+    Время запуска:{{ current_download.started_at }}
+    Получено названий файлов: {{ current_download.discovered_files_count }}
+    Скачано файлов: {{ current_download.discovered_files_count }}
+</div>
+<button class="btn btn-success btn-lg"
+        hx-post="/downloads/start"
+        hx-target="#download-zone"
+        hx-swap="innerHTML">
+    Скачать данные (проверить обновления)
+</button>
+
+{% elif current_download.status == 'failed' %}
+<div class="alert alert-danger text-start mb-3 small">
+    Загрузка завершилась с ошибкой.
+    Время запуска:{{ current_download.started_at }}
+    Получено названий файлов: {{ current_download.discovered_files_count }}
+    Скачано файлов: {{ current_download.discovered_files_count }}
+</div>
+<button class="btn btn-success btn-lg"
+        hx-post="/downloads/start"
+        hx-target="#download-zone"
+        hx-swap="innerHTML">
+    Повторить скачивание
+</button>
+{% endif %}
